@@ -30,7 +30,7 @@ A PR URL looks up runs associated with its current head. If several workflow run
 
 ## Read the evidence
 
-The Markdown report puts changed and unresolved jobs first. `--all-jobs` also shows links for unchanged successes, skips and retained results. The JSON report always includes all rows. The tool only reads metadata. You decide whether to share a report or request another run.
+The Markdown report puts changed and unresolved jobs first, including failures after a carried-forward success. Each carried result is marked beside its job link. `--all-jobs` also shows links for unchanged successes, skips and retained results. The JSON report always includes all rows. The tool only reads metadata. You decide whether to share a report or request another run.
 
 - **Failure then success.** The job name, commit SHA, and workflow run match across attempts. Open the failed step to investigate the cause. A single transition can have several explanations.
 - **Cancelled with zero recorded steps.** In Kora, a macOS job was cancelled with an empty step list and later succeeded with 10 steps. The report preserves both observations. The cancellation’s cause requires separate evidence. [Earlier job](https://github.com/realkarych/kora/actions/runs/42268398633/job/128067000235) · [Later job](https://github.com/realkarych/kora/actions/runs/42268398633/job/128093797148)

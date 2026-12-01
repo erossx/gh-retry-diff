@@ -39,6 +39,8 @@ def evidence(items, url):
     for item in items:
         state = item["conclusion"] or item["status"] or "unknown"
         label = "[" + field(state) + "](" + url + "/job/" + str(item["id"]) + ")"
+        if item["historical"]:
+            label += " (carried forward)"
         if item["steps_unknown"]:
             label += " (steps unavailable)"
         elif item["no_steps_recorded"] and state != "skipped":
@@ -78,9 +80,10 @@ def comparison(result, all_jobs):
              or "No jobs recorded."]
     prominent, other = [], []
     for job in result["jobs"]:
-        unchanged_skip = (job["classification"] == "not_tested" and
-                          outcome(job["before"]) == outcome(job["after"]) == "skipped")
-        quiet = (job["classification"] in ("pass_to_pass", "historical") or unchanged_skip) and not job.get("step_changes")
+        before_outcome, after_outcome = outcome(job["before"]), outcome(job["after"])
+        quiet = (before_outcome == after_outcome and after_outcome in ("success", "skipped")
+                 and job["classification"] in ("pass_to_pass", "not_tested", "historical")
+                 and not job["step_changes"])
         (other if quiet else prominent).append(job)
     header = [f"| Job | Attempt {before} | Attempt {after} | Evidence |", "| --- | --- | --- | --- |"]
     if prominent:

@@ -1,4 +1,4 @@
-gh-retry-diff 사용 안내 — 0.1.0 (MIT)
+gh-retry-diff 사용 안내 — 0.1.1 (MIT)
 
 역할
 GitHub Actions의 같은 워크플로 실행(run)에 기록된 두 재시도(attempt)를 비교합니다.
@@ -46,7 +46,7 @@ attempt 직접 지정:
 --from-attempt: 비교할 이전 attempt 번호. 기본값은 나중 attempt 바로 앞 번호입니다.
 --to-attempt: 비교할 나중 attempt 번호. 기본값은 최신 attempt입니다.
 URL이 /attempts/2 로 끝나면 나중 attempt는 2로 고정됩니다.
---all-jobs: 기본 요약에서 생략하는 변화 없는 작업과 이전 결과가 이어진 작업까지 표시합니다.
+--all-jobs: 두 시도에서 모두 성공하거나 모두 건너뛰어 요약된 작업도 개별 링크로 표시합니다.
 --json: schema_version 1 형식으로 전체 보고서를 출력합니다.
 --version / --help: 버전 / 명령 도움말.
 현재 github.com만 지원합니다.
@@ -69,7 +69,9 @@ historical: 이전 실행에서 이어진 것으로 보이는 결과. 새 재시
 작업 ID가 바뀌어도 실행 시각이 그대로라면 이전 결과가 이어졌을 수 있습니다.
 step 기록이 비었다는 사실만으로 인프라 장애를 단정하지 않습니다.
 JSON의 kind는 comparison, choose_run, no_comparison 중 하나입니다.
-기본 Markdown 보고서는 변화 없는 작업과 이전 결과가 이어진 작업의 개별 행을 생략합니다.
+기본 Markdown 보고서에는 결과가 달라지거나 실패·취소·진행 중인 작업이 표시됩니다.
+이전 성공 기록이 이어진 뒤 실패한 경우에도 해당 작업 링크와 실패 단계를 바로 확인할 수 있습니다.
+이전 기록이 이어진 항목의 링크 옆에는 (carried forward)가 붙습니다.
 --all-jobs로 모든 작업을 표시하며, JSON에는 항상 모든 작업을 포함합니다.
 comparison은 run, summary, jobs, warnings와 저장소 정보를 포함합니다.
 각 jobs 항목의 before/after에는 작업 근거, step_changes에는 step 결과 변화가 있습니다.

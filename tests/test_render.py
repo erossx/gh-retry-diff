@@ -24,6 +24,27 @@ class RenderTests(unittest.TestCase):
         self.assertIn("https://github.com/example/project/actions/runs/44/job/12", full)
         self.assertNotIn("untrusted.invalid", full)
 
+    def test_carried_baseline_keeps_changed_and_unresolved_rows_visible(self):
+        run = {"id": 44, "workflow_id": 8, "head_sha": "c" * 40, "status": "completed"}
+        job = {"id": 12, "name": "contract", "run_id": 44, "run_attempt": 1, "steps": [],
+               "status": "completed", "conclusion": "success"}
+        for old, new in [("success", "failure"), ("failure", "success"), ("failure", "failure"),
+                         ("skipped", "cancelled"), ("success", None)]:
+            with self.subTest(old=old, new=new):
+                steps = [{"name": "API contract", "number": 1, "conclusion": new, "status": "completed"}] if new else []
+                after = dict(job, id=23, run_attempt=3, steps=steps, conclusion=new,
+                             status="completed" if new else "in_progress")
+                report = compare(dict(run, run_attempt=2, conclusion=old),
+                                 dict(run, run_attempt=3, status=after["status"], conclusion=new),
+                                 [dict(job, conclusion=old)], [after])
+                report.update(repository="example/project", kind="comparison")
+                rendered = markdown(report)
+                self.assertIn("/job/12) (carried forward)", rendered)
+                self.assertIn("/job/23)", rendered)
+                self.assertNotIn("/job/23) (carried forward)", rendered)
+                if new == "failure":
+                    self.assertIn("API contract", rendered)
+
     def test_untrusted_table_text_stays_in_one_cell(self):
         rendered = field("compile\n| <img>\x1b[0m\u202e")
         self.assertNotIn("|", rendered)
