@@ -1,0 +1,109 @@
+gh-retry-diff 사용 안내 — 0.1.0 (MIT)
+
+역할
+GitHub Actions의 같은 워크플로 실행(run)에 기록된 두 재시도(attempt)를 비교합니다.
+실패 후 성공한 작업, 계속 실패한 작업, 생략·취소·진행 중 작업과 이전 실행에서 이어진 결과를 구분합니다.
+테스트가 재시도 후 통과했는지 확인하거나, PR의 CI 결과를 검토할 때 추천합니다.
+실패 후 성공만으로 flaky test 또는 장애 원인이 확정되는 것은 아닙니다.
+
+준비와 설치
+- Python 3.9 이상: python3 --version 으로 확인합니다. 별도 Python 패키지는 필요 없습니다.
+- GitHub CLI(gh): https://cli.github.com/
+- github.com 계정 인증 및 대상 저장소/Actions 데이터 읽기 권한이 필요합니다.
+
+  gh auth login --hostname github.com
+  gh extension install erossx/gh-retry-diff
+  gh retry-diff --version
+
+프로젝트 공식 저장소: https://github.com/erossx/gh-retry-diff
+설치한 확장은 gh extension list 로 확인합니다. 설치 파일은 GitHub CLI가 관리합니다.
+소스 위치를 직접 정하려면 원하는 폴더에서 다음 명령을 실행합니다.
+
+  git clone https://github.com/erossx/gh-retry-diff.git
+  cd gh-retry-diff
+  gh extension install .
+
+이 방식에서는 위에서 복제한 gh-retry-diff 폴더가 소스 위치입니다.
+
+실행
+최근 attempt와 그 바로 앞 attempt 비교:
+  gh retry-diff https://github.com/vectorize-io/hindsight/actions/runs/45976385225
+
+PR의 현재 head 커밋에 연결된 실행 찾기:
+  gh retry-diff https://github.com/vectorize-io/hindsight/pull/6973
+
+숫자 run ID 사용(저장소 지정 필수):
+  gh retry-diff 45976385225 -R vectorize-io/hindsight
+
+attempt 직접 지정:
+  gh retry-diff 45976385225 -R vectorize-io/hindsight --from-attempt 1 --to-attempt 2
+
+전체 근거를 JSON 파일로 저장:
+  gh retry-diff 45976385225 -R vectorize-io/hindsight --json > report.json
+
+주요 설정
+-R / --repo: OWNER/REPO. 숫자 입력은 PR 번호가 아니라 run ID입니다.
+--from-attempt: 비교할 이전 attempt 번호. 기본값은 나중 attempt 바로 앞 번호입니다.
+--to-attempt: 비교할 나중 attempt 번호. 기본값은 최신 attempt입니다.
+URL이 /attempts/2 로 끝나면 나중 attempt는 2로 고정됩니다.
+--all-jobs: 기본 요약에서 생략하는 변화 없는 작업과 이전 결과가 이어진 작업까지 표시합니다.
+--json: schema_version 1 형식으로 전체 보고서를 출력합니다.
+--version / --help: 버전 / 명령 도움말.
+현재 github.com만 지원합니다.
+
+PR에 비교 가능한 워크플로 실행이 여러 개라면 실행 목록이 나옵니다.
+원하는 실행 URL을 다시 입력하세요. PR 연결을 확정할 수 없거나 검색 한도에 도달해도 직접 run URL을 사용합니다.
+attempt가 1개뿐이면 비교 자료가 없다는 안내를 표시합니다.
+
+결과 해석
+fail_to_pass: 실패 후 성공. flaky test 판정 또는 원인 확정은 아닙니다.
+fail_to_fail: 둘 다 실패. 동일 원인이라는 뜻은 아닙니다.
+pass_to_fail / pass_to_pass: 성공 후 실패 / 성공 후 성공.
+new / omitted: 나중 attempt에만 있음 / 이전 attempt에만 있음.
+ambiguous: 동일한 작업 이름이 중복되어 정확히 짝지을 수 없음.
+incomplete: 최종 결과가 아직 없음.
+not_tested: skipped, cancelled 등 성공·실패 비교로 볼 수 없는 결과.
+historical: 이전 실행에서 이어진 것으로 보이는 결과. 새 재시도 실행 증거가 아님.
+
+작업 이름과 matrix 접미사를 정확히 일치시켜 비교합니다. 집계 단위는 개별 테스트가 아닌 작업(job)입니다.
+작업 ID가 바뀌어도 실행 시각이 그대로라면 이전 결과가 이어졌을 수 있습니다.
+step 기록이 비었다는 사실만으로 인프라 장애를 단정하지 않습니다.
+JSON의 kind는 comparison, choose_run, no_comparison 중 하나입니다.
+기본 Markdown 보고서는 변화 없는 작업과 이전 결과가 이어진 작업의 개별 행을 생략합니다.
+--all-jobs로 모든 작업을 표시하며, JSON에는 항상 모든 작업을 포함합니다.
+comparison은 run, summary, jobs, warnings와 저장소 정보를 포함합니다.
+각 jobs 항목의 before/after에는 작업 근거, step_changes에는 step 결과 변화가 있습니다.
+선택이 필요한 경우 candidates를 확인합니다. guidance는 후속 검토 안내입니다.
+저장소가 보고한 쓰기 권한은 토큰의 실제 Actions 재실행 권한을 보장하지 않습니다.
+
+종료 코드
+0: 보고서 생성 완료. 실패가 남아 있거나 실행 선택/비교 불가 안내여도 0입니다.
+2: 입력 오류, API·접근 오류, 불완전한 페이지 조회 또는 근거 모순.
+--json 사용 중에도 오류 메시지는 stderr로 출력됩니다.
+
+실제 기록 예시
+Hindsight PR #6973 / run 45976385225의 attempt 1 → 2에서
+작업 test-coding-agents와 Unit tests step #6이 failure → success로 바뀌었습니다.
+작업 ID: 140429289290 → 140432414811.
+이전 성공 작업 3개는 새 ID에도 실행 시각이 같고, 92개 작업은 skipped 결과가 이어졌습니다.
+따라서 보고서 집계는 fail_to_pass 1개, historical 95개입니다.
+출처: https://github.com/vectorize-io/hindsight/pull/6973
+실행: https://github.com/vectorize-io/hindsight/actions/runs/45976385225
+
+Kora run 42268398633의 Mutation tooling (macos-15)은
+attempt 1에서 cancelled 및 step 0개, attempt 2에서 success 및 step 10개로 기록되었습니다.
+작업 ID: 128067000235 → 128093797148.
+이 경우는 fail_to_pass가 아닌 not_tested입니다. 취소와 빈 step 목록만으로 원인을 알 수 없습니다.
+출처: https://github.com/realkarych/kora/actions/runs/42268398633
+실행 명령:
+  gh retry-diff 42268398633 -R realkarych/kora --from-attempt 1 --to-attempt 2
+
+업데이트와 제거
+GitHub CLI로 설치한 확장 업데이트:
+  gh extension upgrade retry-diff
+
+소스를 직접 복제해 설치했다면 해당 폴더에서 변경 사항을 확인한 뒤 git pull로 업데이트합니다.
+제거:
+  gh extension remove retry-diff
+
+이 확장은 기록을 읽기만 합니다. 재실행, 워크플로 수정, 로그 다운로드, 댓글 게시를 수행하지 않습니다.
